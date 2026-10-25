@@ -529,7 +529,7 @@
    same footer. The page never scrolls; panels scroll on their own.
 
    .ds-app           Root of the app: one viewport under the floating TopNav.
-                     Up to 96rem wide (Tailwind `screen-2xl`) with 1.5rem side
+                     Up to 96rem of screen wide (Tailwind `screen-2xl`) with 1.5rem side
                      padding; children stack with a 0.75rem gap.
      .ds-app__bar      The app's top bar (title, tabs, actions): a 3.5rem panel that
                        wraps on narrow screens; see .ds-app__lead / __tabs / __actions.
@@ -581,7 +581,11 @@
   flex-direction: column;
   gap: 0.75rem;
   width: 100%;
-  max-width: 96rem;
+  /* 96rem of screen, whatever the interface size: `zoom` below 100% widens the body in CSS px,
+     so a fixed max-width would render the app narrower than at 100%. Dividing by the factor keeps
+     the app the same width on screen and spends the size change on density, not on gutters.
+     Sizes above 100% are unchanged (min(…, 1)), so the app still grows with them. */
+  max-width: calc(96rem / min(var(--ds-zoom), 1));
   margin-inline: auto;
   padding: 1rem 1rem 0;
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
