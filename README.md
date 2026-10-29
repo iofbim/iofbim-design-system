@@ -266,6 +266,9 @@ Use via Tailwind utilities, e.g. `bg-customBg`, `text-textDark`, `bg-prim/60`.
   `.ds-table__resizer`, and the `--ds-col-xs|sm|md|lg|xl` width scale (see Tables above)
 - Nav item: `.ds-nav-item`
 - Root defaults: `.ds-root` (background, text color, smoothing, and font family)
+- Native checkboxes and radios: `tokens.css` sets their `accent-color` to `--color-brand`, so their
+  tick is Blueprint Teal rather than the browser's own blue, matching `.ds-menu__check`. They keep
+  the browser's own control otherwise; no Tailwind forms plugin is involved.
 
 Back-compat aliases are also included: `.nav-item`, `.gradientBG`, `.gradientCardBG`, `.gradientBG2`, `.imageMask`.
 

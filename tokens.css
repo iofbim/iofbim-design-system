@@ -290,6 +290,13 @@
 .ds-input--md { border-radius: 0.75rem; padding: 0.5rem   0.75rem;  font-size: 0.875rem; }
 .ds-input--lg { border-radius: 1rem;    padding: 0.625rem 0.875rem; font-size: 1rem; }
 
+/* Checkboxes and radios stay the browser's own controls, so their tick would be the user-agent
+   accent — blue in Chrome. The suite's own tick marks are Blueprint Teal (.ds-menu__check), so the
+   native ones take the brand colour too; the browser puts the contrasting tick on it. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: rgb(var(--color-brand));
+}
 
 /* Facet containers (IDS domain) */
 .ds-facet {
