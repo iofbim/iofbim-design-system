@@ -28,7 +28,7 @@ export default ({ children }: { children: React.ReactNode }) => (
 
 ## What this package provides
 
-- **React Components**: Button, Input, Select, Textarea, Card, Dialog, TopNav.
+- **React Components**: Button, Input, Select, Combobox, MultiSelect, Menu, Textarea, Card, Label, Dialog, Table, TopNav, AppNav, AppSettings, ThemeProvider, ThemeToggle.
 - **Tailwind preset**: `@iofbim/design-system/tailwind-preset`
   - Maps CSS variables to Tailwind theme: colors, typography families, radii, spacing.
 - **CSS tokens and utilities**: `@iofbim/design-system/tokens.css`
@@ -89,6 +89,98 @@ Every app uses one dropdown look, never the browser's or the OS's popup:
 - `.ds-menu` / `.ds-menu__item` / `.ds-menu__group` — use these classes for any other popup menu (row "⋯" menus, filter popovers) so they match.
 
 Lists are as wide as their longest option (up to the window; long options wrap) and at most 320px tall, scrolling without a scrollbar.
+
+## Tables
+
+`Table` is the one table of every IofBIM app, with `useTableSelection`, `useTableSort`,
+`useTableColumns` and `useTablePan` beside it. The look, the widths, the frozen columns and the
+gestures live here; the rows, the comparing and any storage stay in the app.
+
+```tsx
+const sort = useTableSort();
+const columns = useTableColumns({ value: stored, onChange: setStored });
+const rows = useTableSelection({ ids: objects.map((o) => o.id), value, onChange: setValue });
+
+<Table widths={["lg", "sm", "md", "xs"]} pinned={1} label={t("objects.table")}
+       columns={columns} selection={rows} frameClassName="min-h-0 flex-1">
+  <Table.Head>
+    <Table.Row>
+      <Table.HeadCell sort={sort} sortKey="name">{t("objects.col.name")}</Table.HeadCell>
+      <Table.HeadCell>{t("objects.col.appliesTo")}</Table.HeadCell>
+      <Table.HeadCell>{t("objects.col.rule")}</Table.HeadCell>
+      <Table.HeadCell align="right">{t("objects.col.count")}</Table.HeadCell>
+    </Table.Row>
+  </Table.Head>
+  <Table.Body>
+    {shown.map((object) => (
+      <Table.Row key={object.id} id={object.id}>
+        <Table.Cell title={object.name}>{object.name}</Table.Cell>
+        …
+      </Table.Row>
+    ))}
+    <Table.Empty hidden={shown.length > 0}>{t("objects.none")}</Table.Empty>
+  </Table.Body>
+</Table>
+```
+
+Primitives: `Table.Head`, `Table.Body`, `Table.Foot`, `Table.Row`, `Table.Cell`,
+`Table.HeadCell`, `Table.Empty`; `caption` gives the table a visible title of its own. A table writes its own `<tr>`s, so an add row, a details row or a
+group heading stays the app's own; a row written by hand rather than with `Table.Row` needs
+`<td className="ds-table__spacer" aria-hidden="true" />` as its last cell.
+
+**Widths are declared, not negotiated.** `table-layout: fixed` plus a generated `<colgroup>`: a
+column is the width it was given rather than the width of its longest cell, so the same column is
+the same width on every row and every screen. The scale is `xs` 4rem, `sm` 8rem, `md` 12rem,
+`lg` 18rem, `xl` 24rem (`--ds-col-*`), and a column may declare any CSS length instead. The widths
+are **absolute**: they follow the interface-size control like everything else, not the viewport,
+because these tables sit in panes whose width has nothing to do with the screen's. Every column is
+fixed and an inert spacer column takes whatever is left over, so no real column stretches to fill a
+wide pane. A cell that would overflow is clipped — give it a `title`.
+
+**`pinned={n}` freezes the leading n columns** (up to 3, which is what the CSS covers). The offsets
+are worked out from the declared widths, so a resized frozen column moves the ones after it with
+nothing measured. The header row freezes too, and a frozen column's header cell freezes both ways.
+There is no right-hand freeze: a row's actions belong inside the frozen block on a table wide
+enough to pan.
+
+**Panning, with no scrollbar in sight.** The scroll box is `.ds-scroll-quiet`, so the browser's own
+gestures carry it — Shift+wheel, a trackpad's sideways swipe, a tilt wheel, and the arrow keys on
+the focused box — and `useTablePan` adds middle-button drag. A hidden scrollbar must not hide the
+scroll, so the frame fades whichever edge still has content and the freeze line casts a shadow once
+panned. The middle button is the browser's too: autoscroll on Windows and primary-selection paste
+on X11 are suppressed on the table, which is the price of the gesture.
+
+**Row selection.** A click picks a row, Ctrl/Cmd+click adds or removes one, Shift+click extends
+from the row last picked, the arrow keys move it, Shift+arrow grows it, Ctrl/Cmd+A takes all and
+Escape clears. A press with a modifier calls `preventDefault`, so the browser never starts a text
+selection under the row selection — but nothing is `user-select: none`, so an unmodified drag still
+selects text and a GUID stays copyable by hand. A press that landed on an input, button, link or
+label leaves the selection alone. Pass `value`/`onChange` and the app owns the selection; pass
+neither and the hook keeps it. The axis is `row`: column selection is only useful where columns are
+data, so it is left out until a screen needs it and would arrive as `axis: "column"`.
+
+**Semantics.** Without a selection the table is an ordinary table inside a focusable, labelled
+scroll region — that region is how the arrow keys reach the hidden columns. With a selection (or
+`grid`) it is a `role="grid"` with one tab stop on the focused row. A table whose *cells* are acted
+on — a paint matrix, say — passes `grid` and keeps its own cell focus and gesture: that behaviour
+belongs to the app, because it writes the app's commands.
+
+**Sorting** is split: the header button, the caret and `aria-sort` are here, the comparator is the
+app's, because only it knows whether a column is text, a number or an IFC class. A third click
+clears the sort, so the rows return to the order the app put them in. Nothing is persisted.
+
+**Resizing** is a free drag on a header's right edge, clamped to 32–768px and snapped to 4px;
+ArrowLeft/Right resize from the keyboard and Home, Escape or a double-click drop the override.
+`useTableColumns` holds the widths as CSS px keyed by column index and hands them up through
+`onChange` — the design system stores nothing, so an app decides whether a width outlives the
+session.
+
+**Not in it, deliberately:** virtualization (it fights the sticky header and wants a fixed row
+height that detail rows and group headings break), cell ranges, column selection and clipboard
+export. Each would arrive when a screen needs it rather than on the chance that one might.
+
+Set `--ds-table-bg` on a table that sits on a surface other than `--color-surface`: the frozen cells
+inherit the row's background and it has to be opaque, or the scrolling content shows through them.
 
 ## Quick start (in a Next.js + Tailwind app)
 
@@ -169,6 +261,9 @@ Use via Tailwind utilities, e.g. `bg-customBg`, `text-textDark`, `bg-prim/60`.
 - Buttons: `.ds-btn`, `.ds-btn--primary`, `.ds-btn--ghost`
 - Gradients: `.ds-gradient`, `.ds-gradient-card`, `.ds-gradient-dark`
 - Mask: `.ds-mask-horizontal`
+- Tables: `.ds-table-frame`, `.ds-table-scroll`, `.ds-table`, `.ds-table__head`, `.ds-table__row`,
+  `.ds-table__td`, `.ds-table__th`, `.ds-table__spacer`, `.ds-table__empty`, `.ds-table__sort`,
+  `.ds-table__resizer`, and the `--ds-col-xs|sm|md|lg|xl` width scale (see Tables above)
 - Nav item: `.ds-nav-item`
 - Root defaults: `.ds-root` (background, text color, smoothing, and font family)
 

@@ -39,16 +39,24 @@
   "scripts": {
     "prepare": "npm run build || true",
     "build": "tsup",
-    "lint": "tsc"
+    "lint": "tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.2.6",
     "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.4.20",
+    "jsdom": "^26.1.0",
     "postcss": "^8.4.45",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
     "tailwindcss": "^3.4.10",
     "tsup": "^8.3.0",
-    "typescript": "^5.6.2"
+    "typescript": "^5.6.2",
+    "vitest": "^3.2.4"
   },
   "dependencies": {
     "tailwind-merge": "^3.4.0"

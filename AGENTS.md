@@ -4,12 +4,17 @@ Scope: this file applies to the `packages/iofbim-design-system` package and code
 
 ## Purpose
 
-Expose a Tailwind preset plus CSS tokens/utilities used by apps in this monorepo. No React components are exported at this time.
+Expose a Tailwind preset, CSS tokens/utilities **and React components** used by apps in this monorepo.
+`dist/index.d.ts` is the authority on what is exported — check it rather than this file.
 
 ## Exports
 
 - `@iofbim/design-system/tailwind-preset` – Tailwind theme mapping for colors, fonts, radii, spacing.
-- `@iofbim/design-system/tokens.css` – CSS variables (tokens) and utilities (e.g., `.ds-btn`, `.ds-panel`, `.ds-root`).
+- `@iofbim/design-system/tokens.css` – CSS variables (tokens) and utilities (e.g., `.ds-btn`, `.ds-panel`, `.ds-root`, `.ds-table`).
+- `@iofbim/design-system` – React components and hooks (Button, Input, Select, Combobox, MultiSelect, Menu, Dialog, Card, Label, Textarea, Table, TopNav, AppNav, AppSettings, ThemeProvider, ThemeToggle, and the table hooks). Run `npm run build` after changing them; apps consume `dist/`.
+- Tests: `npm test` (Vitest + jsdom, beside the source). `npm run typecheck` is `tsc --noEmit`.
+  The devDependencies are installed by the consuming monorepo's workspace install (this package is
+  always a submodule of one), so `package-lock.json` here is not the install path and is left as is.
 
 ## Usage Patterns
 

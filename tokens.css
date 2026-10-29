@@ -290,6 +290,7 @@
 .ds-input--md { border-radius: 0.75rem; padding: 0.5rem   0.75rem;  font-size: 0.875rem; }
 .ds-input--lg { border-radius: 1rem;    padding: 0.625rem 0.875rem; font-size: 1rem; }
 
+
 /* Facet containers (IDS domain) */
 .ds-facet {
   border: 1px solid rgb(var(--color-border));
@@ -1017,3 +1018,283 @@
 .ds-multiselect__search { width: 100%; box-sizing: border-box; }
 .ds-multiselect__list { margin: 0; padding: 0; list-style: none; }
 .ds-select__placeholder { color: rgb(var(--color-textMuted)); }
+
+/* ------------------------------------------------------------------------
+   Tables — one table in every app (the Table component and its hooks)
+
+   .ds-table-frame     Wraps the scroll box; carries the edge fades and says
+                       which side still hides content (data-overflow).
+     .ds-table-scroll  The scroll box, with .ds-scroll-quiet: it scrolls both
+                       ways with no scrollbar at all. Middle-drag pans it
+                       (data-panning while held).
+   .ds-table           table-layout: fixed. Every column's width is declared
+                       in a generated <colgroup> from the scale below, so a
+                       column is the width it was given rather than the width
+                       of its longest cell, and the same column is the same
+                       width on every row and every screen. An inert spacer
+                       column (.ds-table__spacer) absorbs leftover width, so
+                       no real column stretches to fill a wide pane.
+                       data-pinned="1|2|3" freezes that many leading columns;
+                       --ds-pin-1 / --ds-pin-2 are their left offsets, worked
+                       out from the declared widths (tableWidths.ts).
+     .ds-table__head   The header row: shaded, and frozen at the top. A frozen
+                       column's header cell is frozen on both axes.
+     .ds-table__row    One row: hairline under it, [aria-selected] tinted.
+     .ds-table__td     One cell. Clips what does not fit (so give a clipped
+                       cell a title); --wrap lets it wrap, --right/--center
+                       align it.
+     .ds-table__th     One header cell; .ds-table__sort is its sort button and
+                       .ds-table__resizer the drag handle on its right edge — a
+                       hairline always, brand-coloured under the pointer.
+     .ds-table__empty  The row that says the table is empty.
+     .ds-table__caption  The table's own title, above the header row.
+
+   Widths are absolute (they scale with the interface size like everything
+   else, not with the viewport), so the same column reads the same in every
+   app. A column may also declare any CSS length for an odd case.
+   --ds-table-bg is the row background: set it on a table that sits on a
+   surface other than --color-surface, because the frozen cells inherit it
+   and must be opaque or the scrolling content shows through them.
+   ------------------------------------------------------------------------ */
+:root {
+  /* Actions, counts, a tick column. */
+  --ds-col-xs: 4rem;
+  /* A short value, a state, a date. */
+  --ds-col-sm: 8rem;
+  /* A rule, a type, a GUID. */
+  --ds-col-md: 12rem;
+  /* A property or object name. */
+  --ds-col-lg: 18rem;
+  /* A long name, a sentence of guidance. */
+  --ds-col-xl: 24rem;
+}
+
+.ds-table-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.ds-table-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+.ds-table-scroll[data-panning] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* The hidden scrollbar must not hide the scroll: whichever edge still has
+   content fades. z-index 1 keeps the fade above the scrolling cells and below
+   the frozen ones (z-index 2+), so the frozen block never fades. */
+.ds-table-frame::before,
+.ds-table-frame::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.25rem;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.ds-table-frame::before {
+  left: 0;
+  background-image: linear-gradient(to right, rgb(var(--color-textDark) / 0.16), transparent);
+}
+.ds-table-frame::after {
+  right: 0;
+  background-image: linear-gradient(to left, rgb(var(--color-textDark) / 0.16), transparent);
+}
+.ds-table-frame[data-overflow~="left"]::before,
+.ds-table-frame[data-overflow~="right"]::after {
+  opacity: 1;
+}
+
+.ds-table {
+  --ds-table-bg: rgb(var(--color-surface));
+  width: 100%;
+  table-layout: fixed;
+  /* Separate, not collapsed: a collapsed border on a sticky cell is dropped by the browser */
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+.ds-table__head th,
+.ds-table__th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 0.375rem 0.5rem;
+  background-color: rgb(var(--color-surfaceMid));
+  border-bottom: 1px solid rgb(var(--color-borderStrong));
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgb(var(--color-textMid));
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ds-table__th--right { text-align: right; }
+.ds-table__th--center { text-align: center; }
+.ds-table__row {
+  background-color: var(--ds-table-bg);
+}
+.ds-table__body .ds-table__row:hover {
+  background-color: rgb(var(--color-surfaceMid));
+}
+.ds-table__row[aria-selected="true"] {
+  background-color: rgb(var(--color-surfaceMid));
+  background-color: color-mix(in srgb, rgb(var(--color-brand)) 12%, var(--ds-table-bg));
+}
+.ds-table__row:focus-visible {
+  outline: 2px solid rgb(var(--color-textAccent));
+  outline-offset: -2px;
+}
+/* A row-header cell (`header` on Table.Cell) reads as a cell, not as a heading */
+.ds-table__td {
+  font-weight: inherit;
+  text-align: left;
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid rgb(var(--color-border) / 0.7);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-table__td--wrap {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.ds-table__td--right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ds-table__td--center { text-align: center; }
+.ds-table__spacer {
+  background-color: inherit;
+  border-bottom: 1px solid rgb(var(--color-border) / 0.7);
+}
+.ds-table__head .ds-table__spacer {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: rgb(var(--color-surfaceMid));
+  border-bottom: 1px solid rgb(var(--color-borderStrong));
+}
+.ds-table__caption {
+  padding: 0.5rem 0.5rem 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--color-textDark));
+  text-align: left;
+}
+.ds-table__empty td {
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+  color: rgb(var(--color-textMuted));
+}
+
+/* Frozen leading columns. The cells inherit the row's background, so a
+   selected or hovered row stays one colour across the freeze line. */
+.ds-table[data-pinned] tr > :first-child,
+.ds-table[data-pinned="2"] tr > :nth-child(2),
+.ds-table[data-pinned="3"] tr > :nth-child(2),
+.ds-table[data-pinned="3"] tr > :nth-child(3) {
+  position: sticky;
+  z-index: 2;
+  background-color: inherit;
+}
+.ds-table[data-pinned] tr > :first-child { left: 0; }
+.ds-table[data-pinned="2"] tr > :nth-child(2),
+.ds-table[data-pinned="3"] tr > :nth-child(2) { left: var(--ds-pin-1); }
+.ds-table[data-pinned="3"] tr > :nth-child(3) { left: var(--ds-pin-2); }
+/* A frozen header cell is frozen both ways, so it sits above both */
+.ds-table[data-pinned] .ds-table__head tr > :first-child,
+.ds-table[data-pinned="2"] .ds-table__head tr > :nth-child(2),
+.ds-table[data-pinned="3"] .ds-table__head tr > :nth-child(2),
+.ds-table[data-pinned="3"] .ds-table__head tr > :nth-child(3) {
+  z-index: 4;
+  background-color: rgb(var(--color-surfaceMid));
+}
+/* Once panned, the freeze line casts a shadow over what slides under it */
+.ds-table-frame[data-overflow~="left"] .ds-table[data-pinned="1"] tr > :first-child,
+.ds-table-frame[data-overflow~="left"] .ds-table[data-pinned="2"] tr > :nth-child(2),
+.ds-table-frame[data-overflow~="left"] .ds-table[data-pinned="3"] tr > :nth-child(3) {
+  box-shadow: 2px 0 4px -2px rgb(var(--color-textDark) / 0.3);
+}
+
+/* Sorting: the design system owns the affordance, the app owns the comparing */
+.ds-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ds-table__sort:hover { color: rgb(var(--color-textDark)); }
+.ds-table__sort:focus-visible {
+  outline: 2px solid rgb(var(--color-textAccent));
+  outline-offset: 2px;
+}
+.ds-table__caret {
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  opacity: 0.55;
+}
+.ds-table__th[aria-sort] { color: rgb(var(--color-textDark)); }
+.ds-table__th[aria-sort] .ds-table__caret { opacity: 1; }
+
+/* Resizing: the handle on a header cell's right edge. The hairline is always drawn — a handle
+   nobody can see is a feature nobody finds — and it thickens and takes the brand colour under the
+   pointer or the focus, over a hit area wider than the line itself. */
+.ds-table__resizer {
+  position: absolute;
+  top: 0.25rem;
+  right: -0.25rem;
+  bottom: 0.25rem;
+  width: 0.625rem;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+.ds-table__resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0.25rem;
+  width: 1px;
+  background-color: rgb(var(--color-borderStrong));
+}
+.ds-table__resizer:hover::after,
+.ds-table__resizer:focus-visible::after {
+  top: -0.25rem;
+  bottom: -0.25rem;
+  right: 0.1875rem;
+  width: 2px;
+  background-color: rgb(var(--color-brand));
+}
+.ds-table__resizer:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-table-frame::before,
+  .ds-table-frame::after {
+    transition: none;
+  }
+}
