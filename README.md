@@ -28,7 +28,7 @@ export default ({ children }: { children: React.ReactNode }) => (
 
 ## What this package provides
 
-- **React Components**: Button, Input, Select, Combobox, MultiSelect, Menu, Textarea, Card, Label, Dialog, Table, TopNav, AppNav, AppSettings, ThemeProvider, ThemeToggle.
+- **React Components**: Button, Input, Select, Combobox, MultiSelect, Menu, Textarea, Card, Label, Dialog, FloatingAddMenu, Table, TopNav, AppNav, AppSettings, ThemeProvider, ThemeToggle.
 - **Tailwind preset**: `@iofbim/design-system/tailwind-preset`
   - Maps CSS variables to Tailwind theme: colors, typography families, radii, spacing.
 - **CSS tokens and utilities**: `@iofbim/design-system/tokens.css`

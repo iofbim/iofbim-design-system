@@ -19,3 +19,4 @@ export * from './components/useTableSelection';
 export * from './components/useTableColumns';
 export * from './components/useTableSort';
 export * from './components/useTablePan';
+export * from './components/FloatingAddMenu';

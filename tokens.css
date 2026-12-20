@@ -1305,3 +1305,10 @@ input[type="radio"] {
     transition: none;
   }
 }
+
+/* The floating add menu's items flare out from the "+" in an arc; shared by every tool that uses
+   FloatingAddMenu, which is why the keyframes ship with the tokens rather than per app. */
+@keyframes flare-in {
+  from { opacity: 0; scale: 0.6; }
+  to { opacity: 1; scale: 1; }
+}
