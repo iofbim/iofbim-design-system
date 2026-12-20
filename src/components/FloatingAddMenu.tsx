@@ -157,7 +157,10 @@ export function FloatingAddMenu({
   const maxDy = Math.max(...offsets.map((o) => Math.abs(o + shift)), 1);
 
   return (
-    <div ref={rootRef} className="absolute z-20" style={{ [side]: -BUTTON / 2, top: geo.top, width: BUTTON, height: BUTTON }}>
+    // z-30, not z-20: the button straddles its panel's edge, so it is drawn over whatever sits in
+    // the next column. A panel that wants it above a *later* sibling still needs its own stacking
+    // order - z-index only ranks children of the same context.
+    <div ref={rootRef} className="absolute z-30" style={{ [side]: -BUTTON / 2, top: geo.top, width: BUTTON, height: BUTTON }}>
       {open && (
         <ul id={menuId} role="menu" aria-label={menuLabel ?? label} className="absolute inset-0">
           {items.map((it, i) => {
