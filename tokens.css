@@ -274,6 +274,9 @@
 .ds-input {
   display: block;
   width: 100%;
+  /* Form controls do not inherit the page font: a browser styles `textarea` with its own default,
+     which is monospace. So every prose answer in every tool rendered as code until this line. */
+  font-family: inherit;
   background-color: rgb(var(--color-surface));
   border: 1px solid rgb(var(--color-borderStrong));
   border-radius: 0.5rem;
